@@ -1,0 +1,852 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3350;
+    --accent:#3b82f6;--accent2:#6366f1;--green:#22c55e;--yellow:#f59e0b;
+    --red:#ef4444;--purple:#a855f7;--text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;--radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;}
+
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .header-left{display:flex;align-items:center;gap:12px;}
+  .logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;}
+  .header h1{font-size:15px;font-weight:600;}
+  .header p{font-size:11px;color:var(--text2);}
+  .user-badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;}
+  .user-dot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+
+  .tabs{display:flex;gap:4px;padding:16px 24px 0;border-bottom:1px solid var(--border);background:var(--surface);}
+  .tab{padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;color:var(--text2);font-weight:500;border:1px solid transparent;border-bottom:none;transition:all .2s;font-size:12px;}
+  .tab.active{background:var(--bg);color:var(--text);border-color:var(--border);}
+  .tab:hover:not(.active){color:var(--text);}
+
+  .main{padding:24px;max-width:1200px;margin:0 auto;}
+
+  .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+  .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  .summary-card .label{font-size:11px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+  .summary-card .value{font-size:26px;font-weight:700;}
+  .summary-card .sub{font-size:11px;color:var(--text3);margin-top:4px;}
+  .c-blue{color:var(--accent);}.c-yellow{color:var(--yellow);}.c-green{color:var(--green);}.c-red{color:var(--red);}
+
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap;}
+  .search{flex:1;min-width:180px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:12px;outline:none;}
+  .search:focus{border-color:var(--accent);}
+  select.filter{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:12px;outline:none;cursor:pointer;}
+  .btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-weight:600;font-size:12px;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:#2563eb;}
+  .btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--text);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-sm{padding:5px 10px;font-size:11px;}
+  .btn-success{background:var(--green);color:#fff;}
+  .btn-danger{background:var(--red);color:#fff;}
+  .btn-warn{background:var(--yellow);color:#000;}
+  .btn-purple{background:var(--purple);color:#fff;}
+  .btn-indigo{background:var(--accent2);color:#fff;}
+
+  .xls-banner{background:rgba(99,102,241,.08);border:1px dashed rgba(99,102,241,.4);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+  .xls-banner .xls-icon{font-size:28px;}
+  .xls-banner .xls-info{flex:1;}
+  .xls-banner .xls-info strong{display:block;font-size:13px;color:var(--text);}
+  .xls-banner .xls-info span{font-size:11px;color:var(--text3);}
+  .xls-status{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600;}
+  .xls-ok{background:rgba(34,197,94,.15);color:var(--green);}
+  .xls-none{background:rgba(100,116,139,.15);color:var(--text3);}
+
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;}
+  table{width:100%;border-collapse:collapse;min-width:900px;}
+  th{padding:10px 12px;text-align:left;font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap;}
+  td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(59,130,246,.04);}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+  .badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7;}
+  .badge-aberta{background:rgba(239,68,68,.15);color:var(--red);}
+  .badge-analise{background:rgba(245,158,11,.15);color:var(--yellow);}
+  .badge-aprovacao{background:rgba(168,85,247,.15);color:var(--purple);}
+  .badge-encerrada{background:rgba(34,197,94,.15);color:var(--green);}
+  .badge-reprovada{background:rgba(100,116,139,.15);color:var(--text3);}
+  .sev-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;}
+  .sev-critica{background:rgba(239,68,68,.2);color:var(--red);}
+  .sev-maior{background:rgba(245,158,11,.2);color:var(--yellow);}
+  .sev-menor{background:rgba(59,130,246,.2);color:var(--accent);}
+  .op-badge{display:inline-block;background:rgba(99,102,241,.15);color:var(--accent2);border:1px solid rgba(99,102,241,.3);border-radius:6px;padding:2px 8px;font-size:10px;font-weight:600;font-family:monospace;letter-spacing:.5px;}
+
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center;padding:16px;}
+  .overlay.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;width:100%;max-width:720px;max-height:92vh;overflow-y:auto;padding:28px;}
+  .modal h2{font-size:16px;font-weight:700;margin-bottom:20px;}
+
+  .form-section{margin-bottom:20px;}
+  .form-section-title{font-size:10px;color:var(--accent2);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid rgba(99,102,241,.2);}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .form-group{display:flex;flex-direction:column;gap:5px;}
+  .form-group.full{grid-column:1/-1;}
+  .form-group label{font-size:11px;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:.4px;}
+  .form-group input,.form-group select,.form-group textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:12px;outline:none;font-family:inherit;transition:border-color .2s;}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent);}
+  .form-group textarea{resize:vertical;min-height:68px;}
+  .form-group input:read-only{color:var(--text2);cursor:default;background:rgba(99,102,241,.06);border-color:rgba(99,102,241,.2);}
+
+  /* Campo OP */
+  .op-input-wrap{position:relative;}
+  .op-input-wrap input{padding-right:80px;font-family:monospace;letter-spacing:.5px;font-weight:600;border-color:rgba(99,102,241,.4);background:rgba(99,102,241,.07);}
+  .op-input-wrap input:focus{border-color:var(--accent2);}
+  .op-found{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;}
+  .op-found.yes{background:rgba(34,197,94,.2);color:var(--green);}
+  .op-found.no{background:rgba(239,68,68,.15);color:var(--red);}
+  .auto-filled{background:rgba(34,197,94,.05)!important;border-color:rgba(34,197,94,.3)!important;}
+  .form-group label span.auto-tag{font-size:9px;background:rgba(34,197,94,.15);color:var(--green);border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:600;}
+
+  /* Setor de Trabalho — campo "Outros" animado */
+  .outros-wrap{
+    overflow:hidden;
+    max-height:0;
+    opacity:0;
+    transition:max-height .3s ease, opacity .3s ease, margin-top .3s ease;
+    margin-top:0;
+  }
+  .outros-wrap.visible{
+    max-height:80px;
+    opacity:1;
+    margin-top:8px;
+  }
+  .outros-input{
+    width:100%;
+    background:var(--surface2);
+    border:1px solid var(--yellow);
+    border-radius:8px;
+    padding:9px 12px;
+    color:var(--text);
+    font-size:12px;
+    outline:none;
+    font-family:inherit;
+    transition:border-color .2s;
+  }
+  .outros-input:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.1);}
+  .outros-label{font-size:10px;color:var(--yellow);font-weight:600;margin-bottom:4px;display:block;}
+
+  .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border);}
+
+  .detail-section{margin-bottom:20px;}
+  .detail-section h3{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .detail-item label{font-size:10px;color:var(--text3);display:block;margin-bottom:2px;}
+  .detail-item span{font-size:12px;color:var(--text);}
+
+  .fluxo{display:flex;align-items:center;margin:16px 0;overflow-x:auto;padding:4px 0;}
+  .fluxo-step{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:90px;}
+  .fluxo-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid var(--border);background:var(--surface2);color:var(--text3);font-weight:700;}
+  .fluxo-circle.done{border-color:var(--green);background:rgba(34,197,94,.15);color:var(--green);}
+  .fluxo-circle.active{border-color:var(--accent);background:rgba(59,130,246,.15);color:var(--accent);}
+  .fluxo-label{font-size:10px;color:var(--text3);text-align:center;}
+  .fluxo-label.active{color:var(--accent);}.fluxo-label.done{color:var(--green);}
+  .fluxo-line{flex:1;height:2px;background:var(--border);min-width:20px;margin-bottom:16px;}
+  .fluxo-line.done{background:var(--green);}
+
+  .historico-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .historico-item:last-child{border-bottom:none;}
+  .hist-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+  .hist-info{flex:1;}
+  .hist-info strong{font-size:12px;display:block;}
+  .hist-info span{font-size:11px;color:var(--text3);}
+
+  .page{display:none;}.page.active{display:block;}
+  .empty{text-align:center;padding:48px;color:var(--text3);}
+  .empty .icon{font-size:40px;margin-bottom:12px;}
+  .actions-row{display:flex;gap:6px;flex-wrap:wrap;}
+  .aprov-panel{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:12px;}
+  .aprov-panel h4{font-size:12px;font-weight:600;margin-bottom:10px;}
+
+  .notif{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;font-size:13px;z-index:999;box-shadow:0 8px 32px rgba(0,0,0,.4);display:flex;align-items:center;gap:10px;transform:translateY(100px);opacity:0;transition:all .3s;max-width:340px;}
+  .notif.show{transform:translateY(0);opacity:1;}
+
+  .user-select-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:400px;margin:60px auto;}
+  .user-btn{width:100%;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);text-align:left;cursor:pointer;margin-bottom:8px;font-size:13px;transition:all .2s;display:flex;align-items:center;gap:10px;}
+  .user-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .user-icon{font-size:20px;}
+  .user-info strong{display:block;font-size:13px;}
+  .user-info span{font-size:11px;color:var(--text3);}
+
+  /* badge setor de trabalho */
+  .setor-badge{display:inline-block;background:rgba(59,130,246,.1);color:var(--accent);border:1px solid rgba(59,130,246,.25);border-radius:6px;padding:2px 8px;font-size:10px;font-weight:600;}
+
+  @media(max-width:600px){
+    .summary-grid{grid-template-columns:1fr 1fr;}
+    .form-grid{grid-template-columns:1fr;}
+    .detail-grid{grid-column-start:1;grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="notif" id="notif"></div>
+
+<!-- USER SELECT -->
+<div id="userSelectScreen">
+  <div style="padding:24px;">
+    <div style="text-align:center;padding:40px 0 20px;">
+      <div style="width:56px;height:56px;background:linear-gradient(135deg,#3b82f6,#6366f1);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:24px;color:#fff;font-weight:700;margin-bottom:12px;">NC</div>
+      <h1 style="font-size:20px;font-weight:700;">Gestão de Não-Conformidades</h1>
+      <p style="color:var(--text2);font-size:13px;margin-top:4px;">Selecione seu perfil para continuar</p>
+    </div>
+    <div class="user-select-wrap">
+      <h2 style="font-size:16px;margin-bottom:6px;">Quem está acessando?</h2>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:20px;">Cada perfil tem permissões específicas no fluxo.</p>
+      <button class="user-btn" onclick="selectUser('responsavel')"><span class="user-icon">🔧</span><span class="user-info"><strong>Responsável / Operador</strong><span>Abre e registra não-conformidades</span></span></button>
+      <button class="user-btn" onclick="selectUser('qualidade')"><span class="user-icon">🔍</span><span class="user-info"><strong>Qualidade</strong><span>Analisa causas e encaminha para aprovação</span></span></button>
+      <button class="user-btn" onclick="selectUser('gestor')"><span class="user-icon">✅</span><span class="user-info"><strong>Gestor</strong><span>Aprova, reprova e encerra não-conformidades</span></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appMain" style="display:none;">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">NC</div>
+      <div><h1>Gestão de Não-Conformidades</h1><p>Sistema de qualidade industrial</p></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div id="xlsStatusBadge" class="xls-status xls-none">📂 Base OP: não carregada</div>
+      <div class="user-badge" onclick="logout()">
+        <div class="user-dot"></div>
+        <span id="userLabel">—</span>
+        <span style="color:var(--text3);font-size:11px;">· Sair</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showPage('dashboard')">📊 Dashboard</div>
+    <div class="tab" onclick="showPage('listagem')">📋 Não-Conformidades</div>
+    <div class="tab" id="tabPendentes" onclick="showPage('pendentes')" style="display:none;">⏳ Pendentes</div>
+    <div class="tab" onclick="showPage('baseop')">🗄️ Base de OPs</div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="summary-grid" id="summaryCards"></div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;">
+        <h3 style="font-size:13px;font-weight:600;margin-bottom:16px;">Últimas Não-Conformidades</h3>
+        <div id="recentList"></div>
+      </div>
+    </div>
+
+    <!-- LISTAGEM -->
+    <div class="page" id="page-listagem">
+      <div class="toolbar">
+        <input class="search" placeholder="🔍  Buscar por NC, OP, cliente, setor de trabalho..." oninput="renderTable()" id="searchInput"/>
+        <select class="filter" onchange="renderTable()" id="filterStatus">
+          <option value="">Todos os status</option>
+          <option value="aberta">Aberta</option>
+          <option value="analise">Em Análise</option>
+          <option value="aprovacao">Em Aprovação</option>
+          <option value="encerrada">Encerrada</option>
+        </select>
+        <select class="filter" onchange="renderTable()" id="filterSev">
+          <option value="">Toda severidade</option>
+          <option value="Crítica">Crítica</option>
+          <option value="Maior">Maior</option>
+          <option value="Menor">Menor</option>
+        </select>
+        <button class="btn btn-primary" onclick="openNew()" id="btnNova" style="display:none;">+ Nova NC</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nº NC</th><th>OP</th><th>Cód. Produto</th><th>Descrição</th>
+              <th>Cliente</th><th>Setor de Trabalho</th><th>Severidade</th><th>Status</th><th>Data</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PENDENTES -->
+    <div class="page" id="page-pendentes">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nº NC</th><th>OP</th><th>Produto</th><th>Cliente</th><th>Setor Trabalho</th><th>Status</th><th>Aguardando</th><th>Ações</th></tr></thead>
+          <tbody id="pendentesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BASE OPs -->
+    <div class="page" id="page-baseop">
+      <div class="xls-banner">
+        <span class="xls-icon">📊</span>
+        <div class="xls-info">
+          <strong>Importar Base de Dados de Ordens de Produção</strong>
+          <span>BancoDeDadosOrdemDeProducao.xls — Colunas: OP, Cod. Prod. Interno, Cliente, Descrição, Nro Desenho, PC Cliente, Qtd do Lote</span>
+        </div>
+        <label class="btn btn-indigo" style="cursor:pointer;">
+          📂 Selecionar XLS
+          <input type="file" accept=".xls,.xlsx" onchange="importXLS(this)" style="display:none;"/>
+        </label>
+      </div>
+      <div id="opTableWrap" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <span id="opCount" style="font-size:12px;color:var(--text2);"></span>
+          <input class="search" style="max-width:280px;" placeholder="🔍 Buscar OP ou produto..." oninput="renderOPTable()" id="opSearch"/>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>OP</th><th>Cód. Prod. Interno</th><th>Cliente</th><th>Descrição</th><th>Nro Desenho</th><th>PC Cliente</th><th>Qtd do Lote</th></tr></thead>
+            <tbody id="opTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="opEmpty" class="empty"><div class="icon">📂</div><p>Nenhuma base carregada ainda.<br>Importe o arquivo XLS acima.</p></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL NOVA NC -->
+<div class="overlay" id="modalNova">
+  <div class="modal">
+    <h2>📝 Registrar Não-Conformidade</h2>
+
+    <!-- SEÇÃO OP -->
+    <div class="form-section">
+      <div class="form-section-title">🔗 Ordem de Produção</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label style="color:var(--accent2);">Nº da OP *</label>
+          <div class="op-input-wrap">
+            <input id="f_op" placeholder="Digite o número da OP..." oninput="onOPInput()" autocomplete="off"/>
+            <span class="op-found" id="opFoundTag" style="display:none;"></span>
+          </div>
+          <span style="font-size:10px;color:var(--text3);margin-top:3px;">Campos preenchidos automaticamente ao digitar a OP (se a base estiver carregada).</span>
+        </div>
+        <div class="form-group">
+          <label>Cód. Prod. Interno <span class="auto-tag" id="tag_codprod" style="display:none;">AUTO</span></label>
+          <input id="f_codprod" placeholder="—" readonly/>
+        </div>
+        <div class="form-group">
+          <label>Cliente <span class="auto-tag" id="tag_cliente" style="display:none;">AUTO</span></label>
+          <input id="f_cliente" placeholder="—" readonly/>
+        </div>
+        <div class="form-group full">
+          <label>Descrição do Produto <span class="auto-tag" id="tag_desc_prod" style="display:none;">AUTO</span></label>
+          <input id="f_desc_prod" placeholder="—" readonly/>
+        </div>
+        <div class="form-group">
+          <label>Nro Desenho <span class="auto-tag" id="tag_desenho" style="display:none;">AUTO</span></label>
+          <input id="f_desenho" placeholder="—" readonly/>
+        </div>
+        <div class="form-group">
+          <label>PC Cliente <span class="auto-tag" id="tag_pc" style="display:none;">AUTO</span></label>
+          <input id="f_pc" placeholder="—" readonly/>
+        </div>
+        <div class="form-group">
+          <label>Qtd do Lote <span class="auto-tag" id="tag_qtd_lote" style="display:none;">AUTO</span></label>
+          <input id="f_qtd_lote" placeholder="—" readonly/>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO NC -->
+    <div class="form-section">
+      <div class="form-section-title">⚠️ Dados da Não-Conformidade</div>
+      <div class="form-grid">
+
+        <!-- SETOR DE TRABALHO — ocupa coluna inteira -->
+        <div class="form-group full">
+          <label>Setor de Trabalho *</label>
+          <select id="f_setor_trabalho" onchange="onSetorChange()">
+            <option value="">Selecione o setor de trabalho...</option>
+            <option value="Torno CNC">Torno CNC</option>
+            <option value="Torno Convencional">Torno Convencional</option>
+            <option value="Centro de Usinagem">Centro de Usinagem</option>
+            <option value="Fresa Convencional">Fresa Convencional</option>
+            <option value="Bancada">Bancada</option>
+            <option value="Solda">Solda</option>
+            <option value="Processo / Engenharia">Processo / Engenharia</option>
+            <option value="Qualidade / Metrologia">Qualidade / Metrologia</option>
+            <option value="Outros">Outros...</option>
+          </select>
+          <!-- campo "Outros" — animado -->
+          <div class="outros-wrap" id="outrosWrap">
+            <span class="outros-label">✏️ Especifique o setor:</span>
+            <input class="outros-input" id="f_setor_outros" placeholder="Digite o nome do setor de trabalho..."/>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label>Título / Descrição Resumida *</label>
+          <input id="f_titulo" placeholder="Ex: Peça empenada após soldagem TIG"/>
+        </div>
+        <div class="form-group">
+          <label>Setor (Departamento) *</label>
+          <select id="f_setor">
+            <option value="">Selecione...</option>
+            <option>Soldagem</option><option>Usinagem</option><option>Montagem</option>
+            <option>Inspeção</option><option>Almoxarifado</option><option>Expedição</option><option>Compras</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Severidade *</label>
+          <select id="f_sev">
+            <option value="">Selecione...</option>
+            <option>Crítica</option><option>Maior</option><option>Menor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Responsável pela NC</label>
+          <input id="f_resp" placeholder="Nome do responsável"/>
+        </div>
+        <div class="form-group">
+          <label>Qtd Não-Conforme</label>
+          <input id="f_qtd_nc" placeholder="Ex: 3 peças"/>
+        </div>
+        <div class="form-group full">
+          <label>Descrição Detalhada do Problema *</label>
+          <textarea id="f_desc" placeholder="Descreva o problema, condições observadas..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Causa Imediata (se conhecida)</label>
+          <textarea id="f_causa" placeholder="Ex: Soldagem sem gabarito..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Ação de Contenção</label>
+          <textarea id="f_acao" placeholder="Ex: Peça segregada, aguardando análise..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalNova')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveNC()">Registrar NC</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALHE -->
+<div class="overlay" id="modalDetalhe">
+  <div class="modal" style="max-width:780px;">
+    <div id="detalheContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalDetalhe')">Fechar</button>
+      <div id="detalheAcoes" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ANÁLISE -->
+<div class="overlay" id="modalAnalise">
+  <div class="modal">
+    <h2>🔍 Análise de Causa — Qualidade</h2>
+    <div class="form-grid">
+      <div class="form-group full"><label>Causa Raiz Identificada *</label><textarea id="a_causa" placeholder="5 Porquês, Ishikawa..."></textarea></div>
+      <div class="form-group full"><label>Ação Corretiva Proposta *</label><textarea id="a_acao" placeholder="Descreva as ações corretivas e preventivas..."></textarea></div>
+      <div class="form-group"><label>Prazo para Execução</label><input type="date" id="a_prazo"/></div>
+      <div class="form-group"><label>Responsável pela Ação</label><input id="a_resp" placeholder="Nome do responsável"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalAnalise')">Cancelar</button>
+      <button class="btn btn-purple" onclick="enviarAprovacao()">Encaminhar para Aprovação →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL APROVAÇÃO -->
+<div class="overlay" id="modalAprovacao">
+  <div class="modal">
+    <h2>✅ Aprovação — Gestor</h2>
+    <div id="aprovacaoResumo" style="margin-bottom:16px;"></div>
+    <div class="form-group" style="margin-bottom:12px;"><label>Parecer do Gestor</label><textarea id="g_parecer" placeholder="Registre seu parecer..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalAprovacao')">Cancelar</button>
+      <button class="btn btn-danger" onclick="reprovarNC()">✗ Reprovar</button>
+      <button class="btn btn-success" onclick="aprovarNC()">✓ Aprovar e Encerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentUser=null, ncs=[], opBase={}, currentNC=null, analiseNC=null, aprovNC=null;
+
+const USERS={responsavel:{label:'Responsável',icon:'🔧',role:'responsavel'},qualidade:{label:'Qualidade',icon:'🔍',role:'qualidade'},gestor:{label:'Gestor',icon:'✅',role:'gestor'}};
+const STATUS_LABELS={aberta:'Aberta',analise:'Em Análise',aprovacao:'Em Aprovação',encerrada:'Encerrada',reprovada:'Reprovada'};
+const STATUS_FLOW=['aberta','analise','aprovacao','encerrada'];
+const FLUXO_STEPS=[{key:'aberta',label:'Abertura'},{key:'analise',label:'Qualidade'},{key:'aprovacao',label:'Aprovação'},{key:'encerrada',label:'Encerrada'}];
+
+async function loadNCs(){ try{ const r=await window.storage.get('ncs_v4'); ncs=r?JSON.parse(r.value):getSampleData(); }catch{ ncs=getSampleData(); } }
+async function saveNCs(){ try{ await window.storage.set('ncs_v4',JSON.stringify(ncs)); }catch{} }
+async function loadOPBase(){ try{ const r=await window.storage.get('op_base'); if(r){ opBase=JSON.parse(r.value); updateXLSStatus(); } }catch{} }
+async function saveOPBase(){ try{ await window.storage.set('op_base',JSON.stringify(opBase)); }catch{} }
+
+function getSampleData(){
+  return [
+    {id:'NC-001',op:'OP-2026-0312',codprod:'PI-304-012',cliente:'Metal Sul Ltda',desc_prod:'Estrutura inox 304 soldada',desenho:'DES-2026-047',pc:'PC-MS-0089',qtd_lote:'10 pç',
+     setor_trabalho:'Solda',setor_trabalho_outros:'',
+     titulo:'Chapa de inox 304 empenada após soldagem TIG',setor:'Soldagem',sev:'Crítica',resp:'Carlos Silva',qtd_nc:'1 peça',status:'aprovacao',
+     desc:'Peça torceu durante soldagem TIG.',causa:'Sem gabarito.',acao:'Peça segregada.',
+     causa_raiz:'Ausência de WPS.',acao_corretiva:'Elaborar WPS e gabarito.',prazo:'2026-07-30',resp_acao:'Eng. Qualidade',parecer:'',data:'2026-06-28',
+     historico:[{acao:'NC aberta',usuario:'Responsável',data:'2026-06-28',cor:'#ef4444'},{acao:'Análise concluída',usuario:'Qualidade',data:'2026-06-29',cor:'#a855f7'},{acao:'Encaminhada para aprovação',usuario:'Qualidade',data:'2026-06-29',cor:'#a855f7'}]},
+    {id:'NC-002',op:'OP-2026-0287',codprod:'FL-1020-008',cliente:'Petro Equipamentos',desc_prod:'Flange SAE 1020',desenho:'DES-2026-031',pc:'PC-PE-0044',qtd_lote:'50 pç',
+     setor_trabalho:'Torno CNC',setor_trabalho_outros:'',
+     titulo:'Dimensional fora de tolerância — furo Ø12',setor:'Usinagem',sev:'Maior',resp:'Paulo Mendes',qtd_nc:'12 peças',status:'analise',
+     desc:'Furo Ø12,35mm, tolerância Ø12,00 ±0,10mm.',causa:'Desgaste de ferramenta.',acao:'Lote segregado.',
+     causa_raiz:'',acao_corretiva:'',prazo:'',resp_acao:'',parecer:'',data:'2026-06-30',
+     historico:[{acao:'NC aberta',usuario:'Responsável',data:'2026-06-30',cor:'#ef4444'}]},
+  ];
+}
+
+// ============ SETOR DE TRABALHO ============
+function onSetorChange(){
+  const val = document.getElementById('f_setor_trabalho').value;
+  const wrap = document.getElementById('outrosWrap');
+  const input = document.getElementById('f_setor_outros');
+  if(val==='Outros'){
+    wrap.classList.add('visible');
+    setTimeout(()=>input.focus(),320);
+  } else {
+    wrap.classList.remove('visible');
+    input.value='';
+  }
+}
+
+function getSetorTrabalhoFinal(){
+  const sel = document.getElementById('f_setor_trabalho').value;
+  if(sel==='Outros'){
+    const outro = document.getElementById('f_setor_outros').value.trim();
+    return outro || 'Outros';
+  }
+  return sel;
+}
+
+// ============ XLS ============
+function importXLS(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!rows.length){ notify('⚠️ Arquivo vazio.','#f59e0b'); return; }
+      const colMap={op:null,codprod:null,cliente:null,desc:null,desenho:null,pc:null,qtd:null};
+      const keys=Object.keys(rows[0]);
+      const match=(key,terms)=>terms.some(t=>key.toLowerCase().includes(t.toLowerCase()));
+      keys.forEach(k=>{
+        if(!colMap.op&&match(k,['op','ordem'])) colMap.op=k;
+        else if(!colMap.codprod&&match(k,['cod','código','interno'])) colMap.codprod=k;
+        else if(!colMap.cliente&&match(k,['cliente','client'])) colMap.cliente=k;
+        else if(!colMap.desc&&match(k,['descri','desc','produto'])) colMap.desc=k;
+        else if(!colMap.desenho&&match(k,['desenho','drawing'])) colMap.desenho=k;
+        else if(!colMap.pc&&match(k,['pc','pedido'])) colMap.pc=k;
+        else if(!colMap.qtd&&match(k,['qtd','quantidade','lote'])) colMap.qtd=k;
+      });
+      if(!colMap.op&&keys[0]) colMap.op=keys[0];
+      if(!colMap.codprod&&keys[1]) colMap.codprod=keys[1];
+      if(!colMap.cliente&&keys[2]) colMap.cliente=keys[2];
+      if(!colMap.desc&&keys[3]) colMap.desc=keys[3];
+      if(!colMap.desenho&&keys[4]) colMap.desenho=keys[4];
+      if(!colMap.pc&&keys[5]) colMap.pc=keys[5];
+      if(!colMap.qtd&&keys[6]) colMap.qtd=keys[6];
+      opBase={};
+      rows.forEach(row=>{ const v=String(row[colMap.op]||'').trim(); if(!v) return; opBase[v.toUpperCase()]={codprod:String(row[colMap.codprod]||'').trim(),cliente:String(row[colMap.cliente]||'').trim(),desc_prod:String(row[colMap.desc]||'').trim(),desenho:String(row[colMap.desenho]||'').trim(),pc:String(row[colMap.pc]||'').trim(),qtd_lote:String(row[colMap.qtd]||'').trim()}; });
+      saveOPBase(); updateXLSStatus(); renderOPTable();
+      document.getElementById('opTableWrap').style.display='block';
+      document.getElementById('opEmpty').style.display='none';
+      notify(`✅ ${Object.keys(opBase).length} OPs importadas!`,'#22c55e');
+    }catch(err){ notify('❌ Erro ao ler o XLS.','#ef4444'); }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function updateXLSStatus(){
+  const count=Object.keys(opBase).length;
+  const el=document.getElementById('xlsStatusBadge');
+  if(count>0){ el.className='xls-status xls-ok'; el.textContent=`✅ Base OP: ${count} registros`; }
+  else { el.className='xls-status xls-none'; el.textContent='📂 Base OP: não carregada'; }
+}
+
+function renderOPTable(){
+  const search=(document.getElementById('opSearch')?.value||'').toLowerCase();
+  const keys=Object.keys(opBase).filter(k=>!search||k.toLowerCase().includes(search)||(opBase[k].desc_prod||'').toLowerCase().includes(search)||(opBase[k].cliente||'').toLowerCase().includes(search));
+  document.getElementById('opCount').textContent=`${keys.length} OPs carregadas`;
+  const tbody=document.getElementById('opTableBody');
+  if(!keys.length){ tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:20px;">Nenhum resultado.</td></tr>`; return; }
+  tbody.innerHTML=keys.slice(0,200).map(k=>{ const o=opBase[k]; return `<tr><td><span class="op-badge">${k}</span></td><td>${o.codprod||'—'}</td><td>${o.cliente||'—'}</td><td>${o.desc_prod||'—'}</td><td>${o.desenho||'—'}</td><td>${o.pc||'—'}</td><td>${o.qtd_lote||'—'}</td></tr>`; }).join('');
+}
+
+function onOPInput(){
+  const val=(document.getElementById('f_op').value||'').trim().toUpperCase();
+  const tag=document.getElementById('opFoundTag');
+  const inputIds=['f_codprod','f_cliente','f_desc_prod','f_desenho','f_pc','f_qtd_lote'];
+  const tagIds=['tag_codprod','tag_cliente','tag_desc_prod','tag_desenho','tag_pc','tag_qtd_lote'];
+  if(val.length<2){ tag.style.display='none'; inputIds.forEach(id=>{ const el=document.getElementById(id); el.value=''; el.classList.remove('auto-filled'); }); tagIds.forEach(id=>document.getElementById(id).style.display='none'); return; }
+  const data=opBase[val];
+  if(data){
+    tag.textContent='✓ OP encontrada'; tag.className='op-found yes'; tag.style.display='block';
+    const vals=[data.codprod,data.cliente,data.desc_prod,data.desenho,data.pc,data.qtd_lote];
+    inputIds.forEach((id,i)=>{ const el=document.getElementById(id); el.value=vals[i]||''; if(vals[i]){ el.classList.add('auto-filled'); document.getElementById(tagIds[i]).style.display='inline'; } else { el.classList.remove('auto-filled'); document.getElementById(tagIds[i]).style.display='none'; } });
+  } else {
+    if(Object.keys(opBase).length>0){ tag.textContent='OP não encontrada'; tag.className='op-found no'; tag.style.display='block'; }
+    else tag.style.display='none';
+    inputIds.forEach(id=>{ const el=document.getElementById(id); el.value=''; el.classList.remove('auto-filled'); });
+    tagIds.forEach(id=>document.getElementById(id).style.display='none');
+  }
+}
+
+// ============ LOGIN ============
+function selectUser(role){
+  currentUser=USERS[role];
+  document.getElementById('userSelectScreen').style.display='none';
+  document.getElementById('appMain').style.display='block';
+  document.getElementById('userLabel').textContent=currentUser.icon+' '+currentUser.label;
+  if(role==='responsavel'){ document.getElementById('btnNova').style.display='flex'; document.getElementById('tabPendentes').style.display='none'; }
+  else { document.getElementById('btnNova').style.display='none'; document.getElementById('tabPendentes').style.display='flex'; }
+  renderDashboard(); renderTable(); renderPendentes();
+  if(Object.keys(opBase).length>0){ document.getElementById('opTableWrap').style.display='block'; document.getElementById('opEmpty').style.display='none'; renderOPTable(); }
+}
+function logout(){ currentUser=null; document.getElementById('appMain').style.display='none'; document.getElementById('userSelectScreen').style.display='block'; }
+
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const tabs=document.querySelectorAll('.tab');
+  const idx={dashboard:0,listagem:1,pendentes:2,baseop:3};
+  if(tabs[idx[page]]) tabs[idx[page]].classList.add('active');
+  if(page==='dashboard') renderDashboard();
+  if(page==='pendentes') renderPendentes();
+  if(page==='baseop'&&Object.keys(opBase).length>0){ document.getElementById('opTableWrap').style.display='block'; document.getElementById('opEmpty').style.display='none'; renderOPTable(); }
+}
+
+function renderDashboard(){
+  const total=ncs.length,abertas=ncs.filter(n=>n.status==='aberta').length,andamento=ncs.filter(n=>['analise','aprovacao'].includes(n.status)).length,encerradas=ncs.filter(n=>n.status==='encerrada').length;
+  document.getElementById('summaryCards').innerHTML=`
+    <div class="summary-card"><div class="label">Total de NCs</div><div class="value c-blue">${total}</div></div>
+    <div class="summary-card"><div class="label">Em Aberto</div><div class="value c-red">${abertas}</div></div>
+    <div class="summary-card"><div class="label">Em Andamento</div><div class="value c-yellow">${andamento}</div></div>
+    <div class="summary-card"><div class="label">Encerradas</div><div class="value c-green">${encerradas}</div></div>`;
+  const recent=[...ncs].sort((a,b)=>b.id.localeCompare(a.id)).slice(0,6);
+  document.getElementById('recentList').innerHTML=recent.length?recent.map(nc=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;flex-wrap:wrap;" onclick="openDetail('${nc.id}')">
+      <span style="font-size:11px;color:var(--text3);min-width:58px;">${nc.id}</span>
+      ${nc.op?`<span class="op-badge">${nc.op}</span>`:''}
+      ${nc.cliente?`<span style="font-size:11px;color:var(--text2);">${nc.cliente}</span>`:''}
+      <span style="flex:1;font-size:12px;min-width:100px;">${nc.titulo}</span>
+      ${nc.setor_trabalho?`<span class="setor-badge">${nc.setor_trabalho==='Outros'&&nc.setor_trabalho_outros?nc.setor_trabalho_outros:nc.setor_trabalho}</span>`:''}
+      <span class="badge badge-${nc.status}">${STATUS_LABELS[nc.status]}</span>
+      <span class="sev-badge sev-${nc.sev.toLowerCase().replace('í','i')}">${nc.sev}</span>
+    </div>`).join(''):'<div class="empty"><div class="icon">📋</div><p>Nenhuma NC registrada.</p></div>';
+}
+
+function getSetorLabel(nc){ return nc.setor_trabalho==='Outros'&&nc.setor_trabalho_outros?nc.setor_trabalho_outros:(nc.setor_trabalho||'—'); }
+
+function renderTable(){
+  const search=(document.getElementById('searchInput')?.value||'').toLowerCase();
+  const fS=document.getElementById('filterStatus')?.value||'';
+  const fV=document.getElementById('filterSev')?.value||'';
+  let filtered=ncs.filter(nc=>{
+    const m=!search||[nc.titulo,nc.setor,nc.resp,nc.op,nc.cliente,nc.codprod,nc.desc_prod,getSetorLabel(nc)].some(v=>(v||'').toLowerCase().includes(search));
+    return m&&(!fS||nc.status===fS)&&(!fV||nc.sev===fV);
+  });
+  const tbody=document.getElementById('tableBody');
+  if(!filtered.length){ tbody.innerHTML=`<tr><td colspan="10"><div class="empty"><div class="icon">🔍</div><p>Nenhuma NC encontrada.</p></div></td></tr>`; return; }
+  tbody.innerHTML=filtered.map(nc=>{
+    const sc={Crítica:'critica',Maior:'maior',Menor:'menor'}[nc.sev]||'menor';
+    let btns=`<button class="btn btn-ghost btn-sm" onclick="openDetail('${nc.id}')">Ver</button>`;
+    if(currentUser?.role==='qualidade'&&nc.status==='aberta') btns+=` <button class="btn btn-warn btn-sm" onclick="openAnalise('${nc.id}')">Analisar</button>`;
+    if(currentUser?.role==='gestor'&&nc.status==='aprovacao') btns+=` <button class="btn btn-success btn-sm" onclick="openAprovacao('${nc.id}')">Aprovar</button>`;
+    return `<tr>
+      <td style="font-weight:600;color:var(--accent)">${nc.id}</td>
+      <td>${nc.op?`<span class="op-badge">${nc.op}</span>`:'—'}</td>
+      <td style="font-family:monospace;font-size:11px;">${nc.codprod||'—'}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nc.desc_prod||'—'}</td>
+      <td>${nc.cliente||'—'}</td>
+      <td><span class="setor-badge">${getSetorLabel(nc)}</span></td>
+      <td><span class="sev-badge sev-${sc}">${nc.sev}</span></td>
+      <td><span class="badge badge-${nc.status}">${STATUS_LABELS[nc.status]}</span></td>
+      <td style="color:var(--text3)">${nc.data}</td>
+      <td><div class="actions-row">${btns}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPendentes(){
+  const role=currentUser?.role;
+  let pending=role==='qualidade'?ncs.filter(n=>n.status==='aberta'):role==='gestor'?ncs.filter(n=>n.status==='aprovacao'):[];
+  const tbody=document.getElementById('pendentesBody');
+  if(!pending.length){ tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="icon">✅</div><p>Nenhuma pendência.</p></div></td></tr>`; return; }
+  tbody.innerHTML=pending.map(nc=>{
+    const ag=role==='qualidade'?'Análise da Qualidade':'Aprovação do Gestor';
+    const btn=role==='qualidade'?`<button class="btn btn-warn btn-sm" onclick="openAnalise('${nc.id}')">Analisar</button>`:`<button class="btn btn-success btn-sm" onclick="openAprovacao('${nc.id}')">Aprovar</button>`;
+    return `<tr><td style="font-weight:600;color:var(--accent)">${nc.id}</td><td>${nc.op?`<span class="op-badge">${nc.op}</span>`:'—'}</td><td>${nc.desc_prod||nc.titulo}</td><td>${nc.cliente||'—'}</td><td><span class="setor-badge">${getSetorLabel(nc)}</span></td><td><span class="badge badge-${nc.status}">${STATUS_LABELS[nc.status]}</span></td><td style="color:var(--yellow);font-size:11px;">⏳ ${ag}</td><td>${btn}</td></tr>`;
+  }).join('');
+}
+
+function openDetail(id){
+  const nc=ncs.find(n=>n.id===id); if(!nc) return; currentNC=nc;
+  const si=STATUS_FLOW.indexOf(nc.status==='reprovada'?'aprovacao':nc.status);
+  const fluxoHTML=FLUXO_STEPS.map((s,i)=>{ const done=i<si||nc.status==='encerrada',active=i===si&&nc.status!=='encerrada'&&nc.status!=='reprovada'; return `<div class="fluxo-step"><div class="fluxo-circle ${done?'done':active?'active':''}">${done?'✓':i+1}</div><div class="fluxo-label ${done?'done':active?'active':''}">${s.label}</div></div>${i<3?`<div class="fluxo-line ${i<si||nc.status==='encerrada'?'done':''}"></div>`:''}`; }).join('');
+  const sc={Crítica:'critica',Maior:'maior',Menor:'menor'}[nc.sev]||'menor';
+  const histHTML=nc.historico.map(h=>`<div class="historico-item"><div class="hist-dot" style="background:${h.cor}"></div><div class="hist-info"><strong>${h.acao}</strong><span>${h.usuario} · ${h.data}</span></div></div>`).join('');
+  document.getElementById('detalheContent').innerHTML=`
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+          <span style="font-size:11px;color:var(--text3);">${nc.id}</span>
+          ${nc.op?`<span class="op-badge">${nc.op}</span>`:''}
+          <span style="font-size:11px;color:var(--text3);">· ${nc.data}</span>
+        </div>
+        <h2 style="font-size:15px;font-weight:700;">${nc.titulo}</h2>
+        ${nc.cliente?`<p style="font-size:12px;color:var(--text2);margin-top:4px;">Cliente: ${nc.cliente}</p>`:''}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="setor-badge">${getSetorLabel(nc)}</span>
+        <span class="sev-badge sev-${sc}">${nc.sev}</span>
+        <span class="badge badge-${nc.status}">${STATUS_LABELS[nc.status]}</span>
+      </div>
+    </div>
+    <div class="detail-section"><h3>Fluxo</h3><div class="fluxo">${fluxoHTML}</div></div>
+    <div class="detail-section"><h3>Dados da Ordem de Produção</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Nº OP</label><span>${nc.op?`<span class="op-badge">${nc.op}</span>`:'—'}</span></div>
+        <div class="detail-item"><label>Cód. Prod. Interno</label><span style="font-family:monospace;">${nc.codprod||'—'}</span></div>
+        <div class="detail-item"><label>Cliente</label><span>${nc.cliente||'—'}</span></div>
+        <div class="detail-item"><label>Descrição</label><span>${nc.desc_prod||'—'}</span></div>
+        <div class="detail-item"><label>Nro Desenho</label><span>${nc.desenho||'—'}</span></div>
+        <div class="detail-item"><label>PC Cliente</label><span>${nc.pc||'—'}</span></div>
+        <div class="detail-item"><label>Qtd do Lote</label><span>${nc.qtd_lote||'—'}</span></div>
+      </div>
+    </div>
+    <div class="detail-section"><h3>Dados da NC</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Setor de Trabalho</label><span><span class="setor-badge">${getSetorLabel(nc)}</span></span></div>
+        <div class="detail-item"><label>Setor (Departamento)</label><span>${nc.setor}</span></div>
+        <div class="detail-item"><label>Responsável</label><span>${nc.resp}</span></div>
+        <div class="detail-item"><label>Qtd Não-Conforme</label><span>${nc.qtd_nc||'—'}</span></div>
+      </div>
+    </div>
+    <div class="detail-section"><h3>Descrição do Problema</h3><p style="font-size:12px;color:var(--text2);line-height:1.6;">${nc.desc}</p></div>
+    ${nc.causa?`<div class="detail-section"><h3>Causa Imediata</h3><p style="font-size:12px;color:var(--text2);line-height:1.6;">${nc.causa}</p></div>`:''}
+    ${nc.acao?`<div class="detail-section"><h3>Ação de Contenção</h3><p style="font-size:12px;color:var(--text2);line-height:1.6;">${nc.acao}</p></div>`:''}
+    ${nc.causa_raiz?`<div class="detail-section"><h3>Análise da Qualidade</h3>
+      <div class="detail-grid" style="margin-bottom:10px;">
+        <div class="detail-item"><label>Prazo</label><span>${nc.prazo||'—'}</span></div>
+        <div class="detail-item"><label>Responsável Ação</label><span>${nc.resp_acao||'—'}</span></div>
+      </div>
+      <div class="detail-item" style="margin-bottom:8px;"><label>Causa Raiz</label><span style="font-size:12px;">${nc.causa_raiz}</span></div>
+      <div class="detail-item"><label>Ação Corretiva</label><span style="font-size:12px;">${nc.acao_corretiva}</span></div>
+    </div>`:''}
+    ${nc.parecer?`<div class="detail-section"><h3>Parecer do Gestor</h3><p style="font-size:12px;color:var(--text2);line-height:1.6;">${nc.parecer}</p></div>`:''}
+    <div class="detail-section"><h3>Histórico</h3>${histHTML}</div>`;
+  let acoes='';
+  if(currentUser?.role==='qualidade'&&nc.status==='aberta') acoes=`<button class="btn btn-warn" onclick="closeModal('modalDetalhe');openAnalise('${nc.id}')">Analisar NC</button>`;
+  if(currentUser?.role==='gestor'&&nc.status==='aprovacao') acoes=`<button class="btn btn-success" onclick="closeModal('modalDetalhe');openAprovacao('${nc.id}')">Aprovar / Reprovar</button>`;
+  document.getElementById('detalheAcoes').innerHTML=acoes;
+  document.getElementById('modalDetalhe').classList.add('open');
+}
+
+function openNew(){ document.getElementById('modalNova').classList.add('open'); }
+
+function saveNC(){
+  const op=document.getElementById('f_op').value.trim();
+  const setor_trabalho=document.getElementById('f_setor_trabalho').value;
+  const setor_trabalho_outros=document.getElementById('f_setor_outros').value.trim();
+  const titulo=document.getElementById('f_titulo').value.trim();
+  const setor=document.getElementById('f_setor').value;
+  const sev=document.getElementById('f_sev').value;
+  const desc=document.getElementById('f_desc').value.trim();
+
+  if(!op||!setor_trabalho||!titulo||!setor||!sev||!desc){
+    notify('⚠️ Preencha: OP, Setor de Trabalho, Título, Setor, Severidade e Descrição.','#f59e0b'); return;
+  }
+  if(setor_trabalho==='Outros'&&!setor_trabalho_outros){
+    notify('⚠️ Especifique o Setor de Trabalho no campo "Outros".','#f59e0b'); return;
+  }
+
+  const nextId='NC-'+String(ncs.length+1).padStart(3,'0');
+  const today=new Date().toISOString().split('T')[0];
+  ncs.unshift({
+    id:nextId, op,
+    codprod:document.getElementById('f_codprod').value,
+    cliente:document.getElementById('f_cliente').value,
+    desc_prod:document.getElementById('f_desc_prod').value,
+    desenho:document.getElementById('f_desenho').value,
+    pc:document.getElementById('f_pc').value,
+    qtd_lote:document.getElementById('f_qtd_lote').value,
+    setor_trabalho, setor_trabalho_outros,
+    titulo, setor, sev,
+    resp:document.getElementById('f_resp').value||currentUser.label,
+    qtd_nc:document.getElementById('f_qtd_nc').value,
+    status:'aberta', desc,
+    causa:document.getElementById('f_causa').value,
+    acao:document.getElementById('f_acao').value,
+    causa_raiz:'',acao_corretiva:'',prazo:'',resp_acao:'',parecer:'',
+    data:today,
+    historico:[{acao:'NC aberta',usuario:currentUser.label,data:today,cor:'#ef4444'}]
+  });
+  saveNCs(); closeModal('modalNova'); renderTable(); renderDashboard();
+  ['f_op','f_titulo','f_setor','f_setor_trabalho','f_setor_outros','f_sev','f_desc','f_causa','f_acao','f_resp','f_qtd_nc','f_codprod','f_cliente','f_desc_prod','f_desenho','f_pc','f_qtd_lote']
+    .forEach(id=>{ const el=document.getElementById(id); if(el){ el.value=''; el.classList.remove('auto-filled'); } });
+  ['tag_codprod','tag_cliente','tag_desc_prod','tag_desenho','tag_pc','tag_qtd_lote'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('opFoundTag').style.display='none';
+  document.getElementById('outrosWrap').classList.remove('visible');
+  notify(`✅ ${nextId} registrada com sucesso!`,'#22c55e');
+}
+
+function openAnalise(id){ analiseNC=ncs.find(n=>n.id===id); document.getElementById('modalAnalise').classList.add('open'); }
+function enviarAprovacao(){
+  const causa=document.getElementById('a_causa').value.trim(),acao=document.getElementById('a_acao').value.trim();
+  if(!causa||!acao){ notify('⚠️ Preencha causa raiz e ação corretiva.','#f59e0b'); return; }
+  const today=new Date().toISOString().split('T')[0];
+  analiseNC.causa_raiz=causa; analiseNC.acao_corretiva=acao;
+  analiseNC.prazo=document.getElementById('a_prazo').value; analiseNC.resp_acao=document.getElementById('a_resp').value;
+  analiseNC.status='aprovacao';
+  analiseNC.historico.push({acao:'Análise concluída',usuario:'Qualidade',data:today,cor:'#a855f7'},{acao:'Encaminhada para aprovação',usuario:'Qualidade',data:today,cor:'#a855f7'});
+  saveNCs(); closeModal('modalAnalise'); renderTable(); renderDashboard(); renderPendentes();
+  notify('📨 Encaminhada para o Gestor!','#a855f7');
+  ['a_causa','a_acao','a_prazo','a_resp'].forEach(id=>document.getElementById(id).value='');
+}
+
+function openAprovacao(id){
+  aprovNC=ncs.find(n=>n.id===id);
+  document.getElementById('aprovacaoResumo').innerHTML=`<div class="aprov-panel"><h4>${aprovNC.id} ${aprovNC.op?`<span class="op-badge">${aprovNC.op}</span>`:''} ${aprovNC.cliente?`— ${aprovNC.cliente}`:''}</h4><div style="margin-bottom:6px;"><span style="font-size:10px;color:var(--text3);">Causa Raiz:</span><p style="font-size:12px;">${aprovNC.causa_raiz}</p></div><div><span style="font-size:10px;color:var(--text3);">Ação Corretiva:</span><p style="font-size:12px;">${aprovNC.acao_corretiva}</p></div></div>`;
+  document.getElementById('g_parecer').value='';
+  document.getElementById('modalAprovacao').classList.add('open');
+}
+function aprovarNC(){
+  const today=new Date().toISOString().split('T')[0];
+  aprovNC.status='encerrada'; aprovNC.parecer=document.getElementById('g_parecer').value||'Aprovado.';
+  aprovNC.historico.push({acao:'NC aprovada e encerrada',usuario:'Gestor',data:today,cor:'#22c55e'});
+  saveNCs(); closeModal('modalAprovacao'); renderTable(); renderDashboard(); renderPendentes();
+  notify('✅ NC encerrada!','#22c55e');
+}
+function reprovarNC(){
+  const today=new Date().toISOString().split('T')[0];
+  aprovNC.status='aberta'; aprovNC.causa_raiz=''; aprovNC.acao_corretiva='';
+  aprovNC.parecer=document.getElementById('g_parecer').value||'Reprovado.';
+  aprovNC.historico.push({acao:'NC reprovada — retorna para análise',usuario:'Gestor',data:today,cor:'#ef4444'});
+  saveNCs(); closeModal('modalAprovacao'); renderTable(); renderDashboard(); renderPendentes();
+  notify('↩️ Reprovada. Retorna para Qualidade.','#ef4444');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function notify(msg,color='#3b82f6'){ const el=document.getElementById('notif'); el.innerHTML=`<span style="color:${color};font-size:16px;">●</span> ${msg}`; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),3500); }
+
+(async()=>{ await loadNCs(); await loadOPBase(); })();
+</script>
+</body>
+</html>
